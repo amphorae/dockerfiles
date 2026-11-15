@@ -1,0 +1,11 @@
+services:
+  terraria:
+    image: ghcr.io/amphorae/terraria:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: terraria
+    restart: unless-stopped
+    ports:
+      - "7777:7777/udp"
+
