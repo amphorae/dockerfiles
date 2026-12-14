@@ -19,6 +19,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
+      - name: Require an existing private package
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          visibility=$(gh api orgs/amphorae/packages/container/projectzomboid --jq .visibility) || {
+            echo 'Cannot verify package visibility. Create or configure a private GHCR package and grant this repository access.' >&2
+            exit 1
+          }
+          if [ "$visibility" != private ]; then
+            echo "Refusing to publish to a package with visibility: $visibility" >&2
+            exit 1
+          fi
       - uses: actions/checkout@v4
       - name: Test launcher
         run: sh projectzomboid/launcher_test.sh
@@ -39,19 +51,12 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Publish tested image to private GHCR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: bash
         run: |
-          # New GHCR packages default to private. Refuse a public package or an inconclusive check.
-          private_or_absent() {
-            status=$(curl -sS --max-time 15 -o /dev/null -w '%{http_code}' --get \
-              --data-urlencode service=ghcr.io --data-urlencode "scope=repository:${IMAGE#ghcr.io/}:pull" \
-              https://ghcr.io/token)
-            if [[ "$status" != 403 ]]; then
-              echo "Cannot verify that $IMAGE denies anonymous pulls (HTTP $status)." >&2
-              return 1
-            fi
-          }
-          private_or_absent
+          package=orgs/amphorae/packages/container/projectzomboid
+          test "$(gh api "$package" --jq .visibility)" = private
           build_id=$(docker run --rm --entrypoint cat "$IMAGE:ci" \
             /home/steam/ZomboidDedicatedServer/BUILD_INFO.json | jq -er '.steam_build_id | select(test("^[1-9][0-9]*$"))')
           tag="$IMAGE:steam-$build_id-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
@@ -59,6 +64,6 @@ jobs:
           docker push "$tag" | tee "$RUNNER_TEMP/projectzomboid-push.log"
           digest=$(sed -nE 's/.*digest: (sha256:[0-9a-f]{64}) size:.*/\1/p' "$RUNNER_TEMP/projectzomboid-push.log")
           test -n "$digest"
-          private_or_absent
+          test "$(gh api "$package" --jq .visibility)" = private
           printf 'Steam build: `%s`\n\nTag: `%s`\n\nImage: `%s@%s`\n' \
             "$build_id" "$tag" "$IMAGE" "$digest" >> "$GITHUB_STEP_SUMMARY"

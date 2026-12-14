@@ -1,0 +1,27 @@
+name: Contain Project Zomboid test version
+on:
+  push:
+    branches: ['test/projectzomboid-custom']
+    paths: ['.github/workflows/contain-projectzomboid-test.yml']
+permissions:
+  packages: write
+jobs:
+  contain:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Remove only the public test version from run 49422442419
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          package=orgs/amphorae/packages/container/projectzomboid
+          visibility=$(gh api "$package" --jq .visibility)
+          if [[ "$visibility" == private ]]; then
+            echo 'Package is already private. Leaving the tested version in place.'
+            exit 0
+          fi
+          [[ "$visibility" == public ]]
+          version=$(gh api "$package/versions" --jq '.[] | select(.name == "sha256:8d0a7b7baac8d354e41168a0e6121059f2a899118d7f5421b998b5b50c1c0195" and .metadata.container.tags == ["steam-27379959-49422442419-1"]) | .id')
+          [[ "$version" =~ ^[0-9]+$ ]]
+          gh api --method DELETE "$package/versions/$version"
+          echo 'Removed the exact public test version.'
