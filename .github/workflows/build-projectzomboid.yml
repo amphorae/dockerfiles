@@ -1,0 +1,64 @@
+name: Project Zomboid
+on:
+  push:
+    branches: [main, 'test/projectzomboid-*']
+    paths:
+      - 'projectzomboid/**'
+      - '.github/workflows/build-projectzomboid.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE: ghcr.io/amphorae/projectzomboid
+
+jobs:
+  build-test-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test launcher
+        run: sh projectzomboid/launcher_test.sh
+      - name: Build linux/amd64 image
+        env:
+          EXPECTED_BUILD: ${{ vars.PZ_EXPECTED_BUILD_ID }}
+        run: |
+          docker build --platform linux/amd64 \
+            --build-arg "PZ_EXPECTED_BUILD_ID=$EXPECTED_BUILD" \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            -t "$IMAGE:ci" projectzomboid
+      - name: Boot game without exposing ports
+        run: CONTAINER_ENGINE=docker sh projectzomboid/smoke_test.sh "$IMAGE:ci"
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish tested image to private GHCR
+        shell: bash
+        run: |
+          # New GHCR packages default to private. Refuse a public package or an inconclusive check.
+          private_or_absent() {
+            status=$(curl -sS --max-time 15 -o /dev/null -w '%{http_code}' --get \
+              --data-urlencode service=ghcr.io --data-urlencode "scope=repository:${IMAGE#ghcr.io/}:pull" \
+              https://ghcr.io/token)
+            if [[ "$status" != 403 ]]; then
+              echo "Cannot verify that $IMAGE denies anonymous pulls (HTTP $status)." >&2
+              return 1
+            fi
+          }
+          private_or_absent
+          build_id=$(docker run --rm --entrypoint cat "$IMAGE:ci" \
+            /home/steam/ZomboidDedicatedServer/BUILD_INFO.json | jq -er '.steam_build_id | select(test("^[1-9][0-9]*$"))')
+          tag="$IMAGE:steam-$build_id-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          docker tag "$IMAGE:ci" "$tag"
+          docker push "$tag" | tee "$RUNNER_TEMP/projectzomboid-push.log"
+          digest=$(sed -nE 's/.*digest: (sha256:[0-9a-f]{64}) size:.*/\1/p' "$RUNNER_TEMP/projectzomboid-push.log")
+          test -n "$digest"
+          private_or_absent
+          printf 'Steam build: `%s`\n\nTag: `%s`\n\nImage: `%s@%s`\n' \
+            "$build_id" "$tag" "$IMAGE" "$digest" >> "$GITHUB_STEP_SUMMARY"
