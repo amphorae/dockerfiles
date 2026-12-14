@@ -3,7 +3,7 @@ FROM docker.io/steamcmd/steamcmd:debian-trixie@sha256:ca082f3df920c2b8318af44308
 ARG GAME_VERSION=public
 RUN set -eu; \
     case "$GAME_VERSION" in ''|*[!a-zA-Z0-9._-]*) echo 'Invalid Steam branch' >&2; exit 1;; esac; \
-    steamcmd +force_install_dir /opt/zomboid +login anonymous +app_update 380870 -beta "$GAME_VERSION" validate +quit; \
+    STEAM_PLATFORM=linux64 steamcmd +force_install_dir /opt/zomboid +login anonymous +app_update 380870 -beta "$GAME_VERSION" validate +quit; \
     test -x /opt/zomboid/start-server.sh
 
 ARG PZ_EXPECTED_BUILD_ID
