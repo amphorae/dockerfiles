@@ -15,16 +15,21 @@ jobs:
         shell: bash
         run: |
           package=orgs/amphorae/packages/container/projectzomboid
-          visibility=$(gh api "$package" --jq .visibility)
-          if [[ "$visibility" == private ]]; then
+          info=$(gh api "$package")
+          if [[ "$(jq -r .visibility <<< "$info")" == private ]]; then
             echo 'Package is already private. Leaving the tested version in place.'
             exit 0
           fi
-          [[ "$visibility" == public ]]
-          # GHCR will not let us delete the last tagged version separately.
-          # Abort unless this new package contains only the version we just pushed.
+          # GHCR creates untagged OCI objects alongside the pushed tag.
+          # Require the package and all published versions to be from this push window.
+          window='
+            (.created_at | type == "string") and
+            .created_at >= "2026-12-14T23:51:59Z" and .created_at <= "2026-12-14T23:53:59Z"'
+          jq -e ".visibility == \"public\" and ($window)" <<< "$info" >/dev/null
+          gh api --paginate --slurp "$package/versions" | jq -e "add | all(.[]; $window)" >/dev/null
           gh api --paginate --slurp "$package/versions" | jq -e '
-            add | length == 1 and
+            add | map(select((.metadata.container.tags // []) | length > 0)) |
+            length == 1 and
               .[0].name == "sha256:8d0a7b7baac8d354e41168a0e6121059f2a899118d7f5421b998b5b50c1c0195" and
               .[0].metadata.container.tags == ["steam-27379959-49422442419-1"]' >/dev/null
           [[ "$(gh api "$package" --jq .visibility)" == public ]]
