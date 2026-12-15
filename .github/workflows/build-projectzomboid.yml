@@ -12,7 +12,7 @@ permissions:
   packages: write
 
 env:
-  IMAGE: ghcr.io/amphorae/projectzomboid
+  IMAGE: ghcr.io/amphorae/projectzomboid-aks
 
 jobs:
   build-test-publish:
@@ -23,7 +23,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          visibility=$(gh api orgs/amphorae/packages/container/projectzomboid --jq .visibility) || {
+          package="orgs/amphorae/packages/container/${IMAGE##*/}"
+          visibility=$(gh api "$package" --jq .visibility) || {
             echo 'Cannot verify package visibility. Create or configure a private GHCR package and grant this repository access.' >&2
             exit 1
           }
@@ -55,7 +56,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: bash
         run: |
-          package=orgs/amphorae/packages/container/projectzomboid
+          package="orgs/amphorae/packages/container/${IMAGE##*/}"
           test "$(gh api "$package" --jq .visibility)" = private
           build_id=$(docker run --rm --entrypoint cat "$IMAGE:ci" \
             /home/steam/ZomboidDedicatedServer/BUILD_INFO.json | jq -er '.steam_build_id | select(test("^[1-9][0-9]*$"))')
