@@ -11,7 +11,7 @@ Tini starts the stock `start-server.sh`. The smoke test uses a temporary save di
 
 **Before exposing the server**, mount a writable save directory at `/home/steam/Zomboid` and set `Password=<strong join password>` in `Server/projectzomboid.ini` on that volume. Leave the rest of any existing INI intact. The image does not read `SERVER_PASSWORD` or `ADMIN_PASSWORD` from the environment. On first boot, pass stock arguments `-servername projectzomboid -adminpassword <separate admin password>` after the image name. Arguments replace the default `-servername projectzomboid`.
 
-The build downloads the public Steam branch. Use `--no-cache` to deliberately fetch the latest files. Deploy or roll back by image digest; back up saves separately before upgrades.
+The build downloads the public Steam branch. Renovate bumps `STEAM_BUILD` to invalidate the download cache; it does not pin the download. Use `--no-cache` to deliberately fetch the latest files. Deploy or roll back by image digest; back up saves separately before upgrades.
 
 The [Project Zomboid workflow](../.github/workflows/build-projectzomboid.yml) builds and pushes the public image to `ghcr.io/amphorae/projectzomboid`, tagged with the commit SHA. Run the smoke test above locally before rollout.
 

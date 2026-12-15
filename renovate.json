@@ -10,7 +10,7 @@
         "projectzomboid/Dockerfile"
       ],
       "matchStrings": [
-        "# steam-build: (?<currentValue>[0-9]+)"
+        "ARG STEAM_BUILD=(?<currentValue>[0-9]+)"
       ],
       "depNameTemplate": "Project Zomboid Dedicated Server",
       "datasourceTemplate": "custom.zomboid-steam",
