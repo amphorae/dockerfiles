@@ -12,7 +12,7 @@ permissions:
   packages: write
 
 env:
-  IMAGE: ghcr.io/amphorae/projectzomboid-aks
+  IMAGE: ghcr.io/amphorae/projectzomboid
 
 jobs:
   build-test-publish:

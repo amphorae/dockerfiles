@@ -1,0 +1,27 @@
+name: Remove unused Zomboid placeholder
+on:
+  push:
+    branches: ['test/projectzomboid-custom']
+    paths: ['.github/workflows/remove-unused-zomboid-placeholder.yml']
+permissions:
+  packages: write
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Remove only the package created by the placeholder run
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          package=orgs/amphorae/packages/container/projectzomboid-aks
+          window='(.created_at | type == "string") and .created_at >= "2026-12-15T01:52:20Z" and .created_at <= "2026-12-15T01:53:22Z"'
+          gh api "$package" | jq -e "$window" >/dev/null
+          versions=$(gh api --paginate --slurp "$package/versions")
+          jq -e "add | all(.[]; $window)" <<< "$versions" >/dev/null
+          jq -e 'add | map(select((.metadata.container.tags // []) | length > 0)) |
+            length == 1 and
+            .[0].name == "sha256:28503a56be40b1dc5afe5a816d78819b3fa4ef54ed823cd4a347dbeeb4b11870" and
+            .[0].metadata.container.tags == ["private-bootstrap"]' <<< "$versions" >/dev/null
+          gh api --method DELETE "$package"
+          echo 'Removed the unused placeholder package.'
