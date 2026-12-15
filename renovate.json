@@ -2,5 +2,27 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "config:recommended"
-  ]
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "projectzomboid/Dockerfile"
+      ],
+      "matchStrings": [
+        "# steam-build: (?<currentValue>[0-9]+)"
+      ],
+      "depNameTemplate": "Project Zomboid Dedicated Server",
+      "datasourceTemplate": "custom.zomboid-steam",
+      "versioningTemplate": "loose"
+    }
+  ],
+  "customDatasources": {
+    "zomboid-steam": {
+      "defaultRegistryUrlTemplate": "https://api.steamcmd.net/v1/info/380870",
+      "transformTemplates": [
+        "{\"releases\": [{\"version\": $.data.\"380870\".depots.branches.public.buildid}]}"
+      ]
+    }
+  }
 }
