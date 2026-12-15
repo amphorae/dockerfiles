@@ -20,6 +20,6 @@ jobs:
           dir=$(mktemp -d)
           printf '%s\n' 'Placeholder only; no Project Zomboid game files.' > "$dir/README.txt"
           printf '%s\n' 'FROM scratch' 'COPY README.txt /README.txt' > "$dir/Dockerfile"
-          tag=ghcr.io/amphorae/projectzomboid:private-bootstrap
+          tag=ghcr.io/amphorae/projectzomboid-aks:private-bootstrap
           docker build --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" -t "$tag" "$dir"
           docker push "$tag"
