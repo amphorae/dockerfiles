@@ -1,0 +1,25 @@
+name: Bootstrap Zomboid package
+on:
+  push:
+    branches: ['test/projectzomboid-custom']
+    paths: ['.github/workflows/bootstrap-projectzomboid-package.yml']
+permissions:
+  packages: write
+jobs:
+  placeholder:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Push an inert placeholder (no game files)
+        shell: bash
+        run: |
+          dir=$(mktemp -d)
+          printf '%s\n' 'Placeholder only; no Project Zomboid game files.' > "$dir/README.txt"
+          printf '%s\n' 'FROM scratch' 'COPY README.txt /README.txt' > "$dir/Dockerfile"
+          tag=ghcr.io/amphorae/projectzomboid:private-bootstrap
+          docker build --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" -t "$tag" "$dir"
+          docker push "$tag"
