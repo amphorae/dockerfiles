@@ -1,4 +1,6 @@
 {
-  "extends": ["config:recommended"],
-  "schedule": ["before 6am"]
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended"
+  ]
 }
