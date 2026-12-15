@@ -1,8 +1,11 @@
 FROM docker.io/steamcmd/steamcmd:debian-trixie@sha256:ca082f3df920c2b8318af443080317d63c90b3a84dfafaedc337bab37443c14c AS download
 
+# Renovate bumps this cache key to re-fetch the public Steam branch.
+ARG STEAM_BUILD=27379959
+
 # Use the 64-bit SteamCMD client for compatibility with GitHub-hosted builds.
-# steam-build: 27379959
-RUN STEAM_PLATFORM=linux64 steamcmd +force_install_dir /opt/zomboid \
+RUN echo "Steam download cache key: $STEAM_BUILD" && \
+    STEAM_PLATFORM=linux64 steamcmd +force_install_dir /opt/zomboid \
     +login anonymous +app_update 380870 validate +quit && \
     test -x /opt/zomboid/start-server.sh
 
