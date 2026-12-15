@@ -29,7 +29,8 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           context: ./projectzomboid
+          no-cache: ${{ github.event_name == 'workflow_dispatch' }}
           push: true
           tags: ${{ env.IMAGE }}:${{ github.sha }}
           cache-from: type=gha,scope=projectzomboid
-          cache-to: type=gha,mode=max,scope=projectzomboid
+          cache-to: type=gha,mode=max,scope=projectzomboid,ignore-error=true
