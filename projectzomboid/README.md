@@ -4,16 +4,17 @@ Like `../pzserver`, this image installs the Linux game with SteamCMD in a build 
 
 ```sh
 podman build --platform linux/amd64 -t localhost/projectzomboid:custom .
-podman run --rm -e ADMIN_PASSWORD=smoke-admin -e SERVER_PASSWORD=smoke-join \
-  localhost/projectzomboid:custom
+sh smoke_test.sh localhost/projectzomboid:custom
 ```
 
-The run command is a local smoke test with disposable data and no published ports. Wait for `SERVER STARTED` and the UDP listener log, not just a zero exit status. Use distinct strong passwords for a real server; both accept letters, digits, dots, underscores and hyphens. `SERVER_NAME` defaults to `projectzomboid` and accepts the same characters. The launcher writes the join password before starting the server and preserves unrelated settings in the existing INI.
+Tini starts the stock `start-server.sh`. The smoke test uses a temporary save directory and publishes no ports.
 
-`GAME_VERSION` is a build argument (Steam branch, default `public`). Use `--build-arg PZ_EXPECTED_BUILD_ID=27379959` with the desired installed build ID to reject drift, not to select a historical build. Use `--no-cache` to deliberately fetch the current branch again. The installed ID is in `/home/steam/ZomboidDedicatedServer/BUILD_INFO.json`. Deploy or roll back by the published image digest; back up saves separately before upgrades.
+**Before exposing the server**, mount a writable save directory at `/home/steam/Zomboid` and set `Password=<strong join password>` in `Server/projectzomboid.ini` on that volume. Leave the rest of any existing INI intact. The image does not read `SERVER_PASSWORD` or `ADMIN_PASSWORD` from the environment. On first boot, pass stock arguments `-servername projectzomboid -adminpassword <separate admin password>` after the image name. Arguments replace the default `-servername projectzomboid`.
+
+The build downloads the public Steam branch. Use `--no-cache` to deliberately fetch the latest files. Deploy or roll back by image digest; back up saves separately before upgrades.
 
 The [Project Zomboid workflow](../.github/workflows/build-projectzomboid.yml) builds and runs `smoke_test.sh` on the exact image it pushes. Before publishing, seed `ghcr.io/amphorae/projectzomboid` with a harmless placeholder, not the game image. Set the package to **Private** in GitHub Packages and give `amphorae/dockerfiles` Actions write access. The workflow refuses to build if the package is missing or its visibility cannot be verified as private, and checks visibility again at publish time.
 
-The run summary records the Steam build ID, a unique tag, and the immutable image digest. Set the repository Actions variable `PZ_EXPECTED_BUILD_ID` if the build must match a particular release. Keep the package private and grant the deployment identity pull access before rollout.
+The publish step logs the image tag and digest. Keep the package private and grant the deployment identity pull access before rollout.
 
-On AKS, keep the saves PVC at `/home/steam/Zomboid`. Unmount the install-cache PVC so it does not hide the baked files; do not delete the claim. The standard ports are UDP 16261 and 16262. The JVM heap is capped at 4 GiB; the container needs additional memory for non-heap usage. A local boot does not verify SQLite on Azure Files.
+On AKS, verify the saved INI has a join password before switching images. Keep the saves PVC at `/home/steam/Zomboid`. Unmount the install-cache PVC so it does not hide the baked files; do not delete the claim. The stock server uses UDP 16261 and 16262 and its default JVM settings. A local boot does not verify SQLite on Azure Files.
