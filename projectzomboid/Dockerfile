@@ -1,4 +1,4 @@
-FROM docker.io/steamcmd/steamcmd:debian-trixie@sha256:3fcecda6c317b55a52e9473bb6a37cf0dc0b4067c0c8c644cf846388bdd6e8d8 AS download
+FROM docker.io/steamcmd/steamcmd:debian-trixie@sha256:0a04c532f1a74b75fc7c376416ccacec002cbf06983f8464f2d5537b0bb55c9d AS download
 
 # Renovate bumps this cache key to re-fetch the public Steam branch.
 ARG STEAM_BUILD=27379959
